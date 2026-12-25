@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concierge IA – concept personnel</title>
+<style>
+:root{--ivoire:#f7f3ea;--encre:#16201c;--vert:#1f3d33;--or:#a88a4a;--gris:#6b726e;--ligne:#ddd6c6;--alerte:#9a4a2b}
+*{box-sizing:border-box}body{margin:0;background:var(--ivoire);color:var(--encre);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--vert);color:#f4efe2;padding:18px 20px}header h1{margin:0;font:600 24px Georgia,serif;letter-spacing:.3px}
+header p{margin:4px 0 0;font-size:12.5px;opacity:.8}.badge{display:inline-block;background:#f4efe2;color:var(--vert);border-radius:20px;padding:1px 9px;font-size:11px;margin-left:8px;vertical-align:middle}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:380px minmax(0,1fr)}}main>*{min-width:0}
+section{background:#fff;border:1px solid var(--ligne);border-radius:10px;padding:14px 16px}
+h2{margin:0 0 8px;font:600 17px Georgia,serif;color:var(--vert)}h3{margin:14px 0 6px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--or)}
+textarea{width:100%;border:1px solid var(--ligne);border-radius:8px;padding:10px;font:inherit;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--vert);padding:8px 14px;background:var(--vert);color:#fff}button.sec{background:#fff;color:var(--vert)}button:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{padding:4px 10px;font-size:12.5px;background:#faf7ef;color:var(--vert);border-color:var(--ligne)}
+.grid{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:14px}.grid b{color:var(--gris);font-weight:500}
+.tag{display:inline-block;background:#eef2ee;border-radius:12px;padding:1px 9px;margin:1px 3px 1px 0;font-size:12.5px}.urg{background:#f5e1d8;color:var(--alerte)}
+.opt{border:1px solid var(--ligne);border-radius:8px;padding:9px 12px;margin:6px 0;background:#fdfcf8}.opt b{font-family:Georgia,serif;font-size:16px}.opt small{color:var(--gris);display:block}.warn{color:var(--alerte)}
+.manque{background:#fbf3dd;border:1px solid #e8d9a8;border-radius:8px;padding:8px 12px;margin:6px 0}.manque li{margin:2px 0}
+.queue{max-height:260px;overflow:auto}.q{display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid var(--ligne);cursor:pointer;font-size:13.5px}.q:hover{background:#faf7ef}.q span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:11.5px;white-space:nowrap;color:var(--gris)}.ok{color:#2e6b3d}
+.bar{height:6px;background:#ece6d6;border-radius:4px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;background:var(--or)}
+.note{font-size:12px;color:var(--gris);margin-top:10px}footer{max-width:1100px;margin:0 auto;padding:6px 16px 28px;font-size:12px;color:var(--gris)}
+.empty{color:var(--gris);padding:30px 0;text-align:center}
+</style></head><body>
+<header><h1>Concierge IA<span class="badge" id="mode">…</span></h1>
+<p>Concept personnel de démonstration – données entièrement fictives. De la demande du client à la réponse validée par l'humain.</p></header>
+<main>
+ <div>
+  <section><h2>1 · Demande reçue</h2>
+   <textarea id="texte" rows="6" maxlength="2000" placeholder="Collez ici le message d'un client…"></textarea>
+   <div class="chips" id="exemples"></div>
+   <button id="go">Analyser la demande</button>
+   <p class="note">Aucun message n'est réellement envoyé : la validation est simulée.</p>
+  </section>
+  <section style="margin-top:16px"><h2>File d'attente</h2><div class="queue" id="file"></div></section>
+ </div>
+ <section id="fiche"><div class="empty">Choisissez un exemple ou collez une demande, puis cliquez sur « Analyser ».</div></section>
+</main>
+<footer>Projet d'Omar BEN JEMIA – code : serveur Node + SQLite, extraction par règles (adaptateur LLM optionnel, avec repli), tests automatiques. Catalogue inventé ; aucun lien avec une entreprise existante.</footer>
+<script src="lib/extract.js"></script><script src="lib/catalogue.js"></script>
+<script>
+const $=s=>document.querySelector(s);const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const EXEMPLES=[
+ ["Chalet 8 pers + spa","Bonjour, nous cherchons un chalet pour 8 personnes avec spa, deuxième semaine de février, avec un transfert depuis Genève. Un des enfants est allergique aux noix. Budget 3000 € par nuit."],
+ ["Anniversaire à Megève","On sera 2 adultes et 3 enfants pour l'anniversaire de ma femme, du 10 au 17 février à Megève. Chef privé souhaité, budget 20 000 euros pour le séjour."],
+ ["Message vague","Bonjour, on voudrait partir en montagne cet hiver, quelque chose de chaleureux avec cheminée."],
+ ["Groupe 12 pers.","Séminaire de direction pour 12 personnes, fin mars, piscine et chef, cuisine végétarienne. Budget 40 000 € pour le séjour."]];
+const ex=$('#exemples');EXEMPLES.forEach(([l,t])=>{const b=E('button','',l);b.onclick=()=>{$('#texte').value=t};ex.append(b)});
+
+/* ---- Deux modes : serveur (API + SQLite) ou démo navigateur (localStorage) ---- */
+let API=null,CODE='demo';
+const Local={
+ lire(){try{return JSON.parse(localStorage.getItem('concierge_demandes')||'[]')}catch{return[]}},
+ ecrire(a){try{localStorage.setItem('concierge_demandes',JSON.stringify(a.slice(0,50)))}catch{}},
+ async creer(texte){const fiche=Extract.extract(texte);const options=Catalogue.classer(fiche);const l=this.lire();
+  const d={id:(l[0]?l[0].id:0)+1,cree:new Date().toISOString(),texte,fiche,options,brouillon:Catalogue.brouillon(fiche,options),statut:'à valider',valide_le:null};l.unshift(d);this.ecrire(l);return d},
+ async liste(){return this.lire()},
+ async maj(id,brouillon){const l=this.lire();const d=l.find(x=>x.id===id);if(d&&d.statut==='à valider'){d.brouillon=brouillon;this.ecrire(l)}return d},
+ async valider(id){const l=this.lire();const d=l.find(x=>x.id===id);if(d&&d.statut==='à valider'){d.statut='validée (envoi simulé)';d.valide_le=new Date().toISOString();this.ecrire(l)}return d}};
+const Srv={
+ async f(u,o={}){const r=await fetch(u,{...o,headers:{'content-type':'application/json','x-code':CODE}});const j=await r.json();if(!r.ok)throw new Error(j.erreur||r.status);return j},
+ creer(texte){return this.f('api/demandes',{method:'POST',body:JSON.stringify({texte})})},liste(){return this.f('api/demandes')},
+ maj(id,brouillon){return this.f('api/demandes/'+id,{method:'PATCH',body:JSON.stringify({brouillon})})},valider(id){return this.f('api/demandes/'+id+'/valider',{method:'POST'})}};
+
+const fr=i=>i?new Date(i+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+const euro=n=>new Intl.NumberFormat('fr-FR').format(n)+' €';
+function row(g,k,v){if(v===null||v===undefined||v===''||(Array.isArray(v)&&!v.length))return;g.append(E('b','',k));const d=E('div');if(Array.isArray(v))v.forEach(x=>d.append(E('span','tag',x)));else d.textContent=v;g.append(d)}
+
+function afficher(d){
+ const s=$('#fiche');s.replaceChildren();const f=d.fiche;
+ s.append(E('h2','','2 · Fiche extraite'));
+ const g=E('div','grid');
+ if(f.dates)row(g,'Dates',(f.dates.fin?fr(f.dates.debut)+' → '+fr(f.dates.fin):'arrivée le '+fr(f.dates.debut))+' ('+f.dates.precision+')');
+ if(f.personnes&&f.personnes.total)row(g,'Voyageurs',f.personnes.total+(f.personnes.enfants?' dont '+f.personnes.enfants+' enfant(s)':''));
+ if(f.budget)row(g,'Budget',euro(f.budget.montant)+(f.budget.unite!=='non précisé'?' / '+f.budget.unite:' (unité à préciser)'));
+ row(g,'Souhaits',f.services);row(g,'Occasion',f.occasion);row(g,'Zone',f.zone);row(g,'Départ depuis',f.depuis);row(g,'Allergies',f.allergies);
+ const u=E('div');u.append(E('span','tag'+(f.urgence==='élevée'?' urg':''),f.urgence));g.append(E('b','','Urgence'),u);
+ const c=E('div');const bar=E('span','bar');const i=E('i');i.style.width=f.confiance+'%';bar.append(i);c.append(bar,E('span','st',' '+f.confiance+' % de champs clés trouvés'));g.append(E('b','','Complétude'),c);
+ s.append(g);
+ if(f.manquants&&f.manquants.length){const m=E('div','manque');m.append(E('b','','À demander au client'));const ul=E('ul');ul.style.margin='4px 0 0';f.manquants.forEach(x=>ul.append(E('li','',x.question)));m.append(ul);s.append(m)}
+ s.append(E('h3','','Options proposées (catalogue fictif)'));
+ if(!d.options.length)s.append(E('p','warn','Aucun bien ne convient : capacité insuffisante ou informations manquantes.'));
+ d.options.forEach(o=>{const b=E('div','opt');b.append(E('b','',o.nom),E('small','',o.zone+' · '+euro(o.prix_nuit)+' / nuit'+(o.total_estime?' · env. '+euro(o.total_estime)+' le séjour':'')),E('small','','✓ '+(o.raisons.join(' · ')||'—')));
+  o.alertes.forEach(a=>b.append(E('small','warn','⚠ '+a)));s.append(b)});
+ s.append(E('h3','','3 · Brouillon de réponse (modifiable)'));
+ const ta=E('textarea');ta.rows=18;ta.value=d.brouillon;const fige=d.statut!=='à valider';ta.disabled=fige;s.append(ta);
+ const bar2=E('div');bar2.style.cssText='margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+ const v=E('button','',fige?'Déjà validée':'Valider et marquer comme envoyé (simulé)');v.disabled=fige;
+ v.onclick=async()=>{v.disabled=true;try{await API.maj(d.id,ta.value);const r=await API.valider(d.id);afficher(r);charger()}catch(e){alert('Erreur : '+e.message);v.disabled=false}};
+ bar2.append(v,E('span','st'+(fige?' ok':''),'Statut : '+d.statut));s.append(bar2);
+ s.append(E('p','note','Principe : l\'IA prépare, le concierge décide. Rien ne part sans validation humaine. Moteur : '+(f.source||'règles')+'.'));
+}
+async function charger(){const l=await API.liste();const q=$('#file');q.replaceChildren();if(!l.length){q.append(E('div','empty','Aucune demande'));return}
+ l.forEach(d=>{const r=E('div','q');r.append(E('span','',(d.texte.slice(0,46)+'…')),E('span','st'+(d.statut==='à valider'?'':' ok'),d.statut.startsWith('validée')?'validée':'à valider'));r.onclick=()=>afficher(d);q.append(r)})}
+$('#go').onclick=async()=>{const t=$('#texte').value.trim();if(t.length<10){alert('Message trop court');return}
+ $('#go').disabled=true;try{const d=await API.creer(t);afficher(d);charger()}catch(e){alert('Erreur : '+e.message)}$('#go').disabled=false};
+(async()=>{try{const r=await fetch('api/health',{cache:'no-store'});if(!r.ok)throw 0;await r.json();API=Srv;$('#mode').textContent='serveur + base SQLite'}catch{API=Local;$('#mode').textContent='démo navigateur'}charger()})();
+</script></body></html>
