@@ -10,7 +10,12 @@ Outil full stack de démonstration pour une conciergerie : un client écrit sa d
 - **Extraction** (dates, personnes, budget, souhaits, allergies, urgence) par règles, avec détection de ce qui **manque** pour poser les bonnes questions – `docs/lib/extract.js`
 - **Adaptateur LLM optionnel** (`llm.js`) : si `ANTHROPIC_API_KEY` est défini, un modèle extrait la fiche ; la sortie est **validée** (types, bornes) et on **retombe sur les règles** au moindre problème. Testé avec un appel simulé ; **non testé avec une vraie clé**.
 - **Accès concierge** par code (`x-code`, variable `CONCIERGE_CODE`, défaut `demo`) pour la liste, la modification et la validation ; création de demande publique, limitée en taille.
-- **10 tests automatiques** (extraction, classement, validation LLM, repli, API complète, accès protégé, double validation refusée, sortie de dossier refusée).
+- **12 tests automatiques** (extraction, classement, validation LLM, repli, API complète, accès protégé, double validation refusée, sortie de dossier refusée).
+
+## Mémoire client (historique de séjours)
+Chaque client (fictif) a un historique de séjours notés par l'équipe. L'outil en déduit ce qu'il a aimé (note ≥ 4) ou ce qu'il faut éviter (note ≤ 2) et **le classement des biens en tient compte**, avec la raison affichée (« déjà séjourné en 2024, 5/5 », « vous avez apprécié Megève »). Le brouillon rappelle ces séjours.
+
+**Données personnelles :** un vrai historique de séjours est une donnée personnelle (RGPD). En production : consentement du client, collecte limitée à ce qui est utile, accès restreint, droit d'accès et d'effacement. Ici, tout est fictif.
 
 ## Lancer
 ```bash

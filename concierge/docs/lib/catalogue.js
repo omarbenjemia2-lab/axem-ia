@@ -11,6 +11,32 @@
     { id: 'bergerie',nom: 'La Bergerie',        zone: 'Méribel',      type: 'chalet', capacite: 12, prix_nuit: 4100, atouts: ['spa','ski','piscine','chef privé','transfert','cheminée','enfants'] },
     { id: 'calanque',nom: 'Villa Calanque',     zone: 'Saint-Tropez', type: 'villa',  capacite: 10, prix_nuit: 3800, atouts: ['piscine','chef privé','transfert','spa'] },
   ];
+  /* Clients FICTIFS et leur historique (séjours passés notés par l'équipe). */
+  const CLIENTS = [
+    { id: 'delorme', nom: 'Famille Delorme', sejours: [
+      { bien: 'alpage', annee: 2024, note: 5, notes: 'enfants ravis, cheminée, calme' },
+      { bien: 'meleze', annee: 2025, note: 4, notes: 'spa très apprécié' } ] },
+    { id: 'aubry', nom: 'M. Aubry', sejours: [
+      { bien: 'calanque', annee: 2025, note: 5, notes: 'chef privé, piscine' },
+      { bien: 'cristal', annee: 2024, note: 2, notes: 'trop petit, bruyant' } ] },
+    { id: 'keller', nom: 'Mme Keller', sejours: [
+      { bien: 'aiguille', annee: 2023, note: 3, notes: 'bien situé, peu de services' },
+      { bien: 'bergerie', annee: 2025, note: 5, notes: 'transfert, chef, tout parfait' } ] },
+  ];
+  const client = id => CLIENTS.find(c => c.id === id) || null;
+
+  /* Profil déduit de l'historique : ce qu'il a aimé (note >= 4) et ce qu'il faut éviter (note <= 2). */
+  function profil(c, biens = BIENS) {
+    if (!c) return null;
+    const aimes = [], evites = [], zones = new Set(), types = new Set(), atouts = {};
+    for (const sj of c.sejours) {
+      const b = biens.find(x => x.id === sj.bien); if (!b) continue;
+      if (sj.note >= 4) { aimes.push({ ...sj, nom: b.nom }); zones.add(b.zone); types.add(b.type); b.atouts.forEach(a => atouts[a] = (atouts[a] || 0) + 1); }
+      else if (sj.note <= 2) evites.push({ ...sj, nom: b.nom });
+    }
+    return { client: c.nom, aimes, evites, zones: [...zones], types: [...types], atouts };
+  }
+
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   function nuits(f) {
@@ -19,7 +45,7 @@
     return Math.max(1, Math.round((new Date(d.fin) - new Date(d.debut)) / 864e5));
   }
 
-  function classer(fiche, biens = BIENS) {
+  function classer(fiche, biens = BIENS, pr = null) {
     const n = nuits(fiche);
     const res = [];
     for (const b of biens) {
@@ -46,6 +72,17 @@
           else { score -= 15; alertes.push(`environ ${Math.round(100 * (total - cible) / cible)} % au-dessus du budget`); }
         } else alertes.push('budget à confirmer (unité non précisée)');
       }
+      if (pr) {
+        const dejaAime = pr.aimes.find(a => a.bien === b.id), dejaEvite = pr.evites.find(a => a.bien === b.id);
+        if (dejaEvite) { score -= 25; alertes.push(`déjà séjourné (${dejaEvite.annee}), noté ${dejaEvite.note}/5 : « ${dejaEvite.notes} »`); }
+        else if (dejaAime) { score += 8; raisons.push(`déjà séjourné en ${dejaAime.annee} (${dejaAime.note}/5)`); }
+        else {
+          if (pr.zones.includes(b.zone)) { score += 8; raisons.push(`vous avez apprécié ${b.zone}`); }
+          if (pr.types.includes(b.type)) { score += 5; raisons.push(`vous aimez les ${b.type}s`); }
+          const communs = b.atouts.filter(a => pr.atouts[a] >= 2);
+          if (communs.length) { score += 5; raisons.push(`atouts appréciés : ${communs.join(', ')}`); }
+        }
+      }
       res.push({ ...b, score, raisons, alertes, total_estime: n ? b.prix_nuit * n : null });
     }
     return res.sort((a, b) => b.score - a.score).slice(0, 3);
@@ -62,6 +99,10 @@
     if (fiche.occasion) L.push(`• Occasion : ${fiche.occasion}`);
     if (fiche.services && fiche.services.length) L.push(`• Souhaits : ${fiche.services.map(x => x === 'enfants' ? 'adapté aux enfants' : x).join(', ')}`);
     if (fiche.allergies && fiche.allergies.length) L.push(`• Allergies / régimes : ${fiche.allergies.join(', ')} (transmis à l'équipe cuisine)`);
+    if (fiche.client && fiche.client.aimes.length) {
+      const a = fiche.client.aimes.map(x => `${x.nom} (${x.annee})`).join(' et ');
+      L.push('', `Nous avons gardé en mémoire votre séjour à ${a} : nous en avons tenu compte dans nos propositions.`);
+    }
     if (options.length) {
       L.push('', 'Nous vous proposons, sous réserve de disponibilité :');
       options.forEach((o, i) => L.push(`${i + 1}. ${o.nom} (${o.zone}) – ${euro(o.prix_nuit)} / nuit${o.total_estime ? `, soit environ ${euro(o.total_estime)}` : ''}${o.alertes.length ? ` – à noter : ${o.alertes[0]}` : ''}`));
@@ -74,5 +115,5 @@
     return L.join('\n');
   }
 
-  return { BIENS, classer, brouillon, nuits };
+  return { BIENS, CLIENTS, client, profil, classer, brouillon, nuits };
 });

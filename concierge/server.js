@@ -39,8 +39,12 @@ function creerApp({ dbPath = process.env.DB_PATH || ':memory:', code = process.e
           const texte = typeof corps.texte === 'string' ? corps.texte.trim() : '';
           if (texte.length < 10) return json(res, 400, { erreur: 'Message trop court' });
           if (texte.length > MAX_TEXTE) return json(res, 400, { erreur: 'Message trop long (max ' + MAX_TEXTE + ')' });
+          const cl = corps.client_id ? C.client(String(corps.client_id)) : null;
+          if (corps.client_id && !cl) return json(res, 400, { erreur: 'Client inconnu' });
           const fiche = await analyser(texte);
-          const options = C.classer(fiche);
+          const pr = C.profil(cl);
+          if (pr) fiche.client = pr;
+          const options = C.classer(fiche, C.BIENS, pr);
           const brouillon = C.brouillon(fiche, options);
           const r = db.prepare('INSERT INTO demandes(cree,texte,fiche,options,brouillon) VALUES(?,?,?,?,?)').run(now().toISOString(), texte, JSON.stringify(fiche), JSON.stringify(options), brouillon);
           return json(res, 201, ligne(db.prepare('SELECT * FROM demandes WHERE id=?').get(Number(r.lastInsertRowid))));

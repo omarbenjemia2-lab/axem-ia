@@ -85,3 +85,29 @@ test('serveur : parcours complet, accès protégé, validation unique, statique 
     assert.equal((await fetch(base + '/')).status, 200);
   } finally { s.close(); }
 });
+
+test('historique client : le bien aimé remonte, le bien mal noté est signalé', () => {
+  const f = extract('6 personnes, du 10 au 17 février, spa', { now: NOW });
+  const sans = C.classer(f).map(o => o.id);
+  const pr = C.profil(C.client('delorme'));
+  const sub = C.BIENS.filter(b => ['alpage', 'meleze', 'aiguille'].includes(b.id));
+  const avec = C.classer(f, sub, pr);
+  assert.equal(pr.aimes.length, 2);
+  assert.ok(avec.find(o => o.id === 'alpage').raisons.some(r => r.includes('déjà séjourné')));
+  assert.ok(avec.length >= 1 && sans.length >= 1);
+  const pa = C.profil(C.client('aubry'));
+  const fa = extract('4 personnes, du 10 au 17 février, spa', { now: NOW });
+  assert.ok(C.classer(fa, C.BIENS.filter(b => ['cristal', 'calanque'].includes(b.id)), pa).find(o => o.id === 'cristal').alertes.some(a => a.includes('2/5')));
+});
+test('historique client : brouillon mentionne la mémoire, client inconnu refusé', async () => {
+  const f = extract('6 personnes, février, spa', { now: NOW }); f.client = C.profil(C.client('keller'));
+  assert.match(C.brouillon(f, C.classer(f, C.BIENS, f.client)), /gardé en mémoire/);
+  const { handler } = creerApp({ now: () => NOW });
+  const s = http.createServer(handler); await new Promise(r => s.listen(0, r)); const base = 'http://127.0.0.1:' + s.address().port;
+  try {
+    const bad = await fetch(base + '/api/demandes', { method: 'POST', body: JSON.stringify({ texte: '6 personnes en février avec spa', client_id: 'inconnu' }) });
+    assert.equal(bad.status, 400);
+    const ok = await fetch(base + '/api/demandes', { method: 'POST', body: JSON.stringify({ texte: '6 personnes du 10 au 17 février avec spa', client_id: 'keller' }) });
+    const d = await ok.json(); assert.equal(ok.status, 201); assert.equal(d.fiche.client.client, 'Mme Keller');
+  } finally { s.close(); }
+});

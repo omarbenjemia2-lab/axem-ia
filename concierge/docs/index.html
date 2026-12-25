@@ -28,6 +28,7 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--vert
 <main>
  <div>
   <section><h2>1 · Demande reçue</h2>
+   <label class="note" for="client" style="display:block;margin:0 0 4px">Client (historique fictif) :</label><select id="client" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid var(--ligne);border-radius:8px;font:inherit"><option value="">Nouveau client (aucun historique)</option></select>
    <textarea id="texte" rows="6" maxlength="2000" placeholder="Collez ici le message d'un client…"></textarea>
    <div class="chips" id="exemples"></div>
    <button id="go">Analyser la demande</button>
@@ -46,6 +47,7 @@ const EXEMPLES=[
  ["Anniversaire à Megève","On sera 2 adultes et 3 enfants pour l'anniversaire de ma femme, du 10 au 17 février à Megève. Chef privé souhaité, budget 20 000 euros pour le séjour."],
  ["Message vague","Bonjour, on voudrait partir en montagne cet hiver, quelque chose de chaleureux avec cheminée."],
  ["Groupe 12 pers.","Séminaire de direction pour 12 personnes, fin mars, piscine et chef, cuisine végétarienne. Budget 40 000 € pour le séjour."]];
+const sel=$('#client');Catalogue.CLIENTS.forEach(c=>{const o=E('option','',c.nom);o.value=c.id;sel.append(o)});
 const ex=$('#exemples');EXEMPLES.forEach(([l,t])=>{const b=E('button','',l);b.onclick=()=>{$('#texte').value=t};ex.append(b)});
 
 /* ---- Deux modes : serveur (API + SQLite) ou démo navigateur (localStorage) ---- */
@@ -53,14 +55,14 @@ let API=null,CODE='demo';
 const Local={
  lire(){try{return JSON.parse(localStorage.getItem('concierge_demandes')||'[]')}catch{return[]}},
  ecrire(a){try{localStorage.setItem('concierge_demandes',JSON.stringify(a.slice(0,50)))}catch{}},
- async creer(texte){const fiche=Extract.extract(texte);const options=Catalogue.classer(fiche);const l=this.lire();
+ async creer(texte,cid){const fiche=Extract.extract(texte);const pr=Catalogue.profil(Catalogue.client(cid));if(pr)fiche.client=pr;const options=Catalogue.classer(fiche,Catalogue.BIENS,pr);const l=this.lire();
   const d={id:(l[0]?l[0].id:0)+1,cree:new Date().toISOString(),texte,fiche,options,brouillon:Catalogue.brouillon(fiche,options),statut:'à valider',valide_le:null};l.unshift(d);this.ecrire(l);return d},
  async liste(){return this.lire()},
  async maj(id,brouillon){const l=this.lire();const d=l.find(x=>x.id===id);if(d&&d.statut==='à valider'){d.brouillon=brouillon;this.ecrire(l)}return d},
  async valider(id){const l=this.lire();const d=l.find(x=>x.id===id);if(d&&d.statut==='à valider'){d.statut='validée (envoi simulé)';d.valide_le=new Date().toISOString();this.ecrire(l)}return d}};
 const Srv={
  async f(u,o={}){const r=await fetch(u,{...o,headers:{'content-type':'application/json','x-code':CODE}});const j=await r.json();if(!r.ok)throw new Error(j.erreur||r.status);return j},
- creer(texte){return this.f('api/demandes',{method:'POST',body:JSON.stringify({texte})})},liste(){return this.f('api/demandes')},
+ creer(texte,cid){return this.f('api/demandes',{method:'POST',body:JSON.stringify({texte,client_id:cid||undefined})})},liste(){return this.f('api/demandes')},
  maj(id,brouillon){return this.f('api/demandes/'+id,{method:'PATCH',body:JSON.stringify({brouillon})})},valider(id){return this.f('api/demandes/'+id+'/valider',{method:'POST'})}};
 
 const fr=i=>i?new Date(i+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
@@ -79,6 +81,7 @@ function afficher(d){
  const c=E('div');const bar=E('span','bar');const i=E('i');i.style.width=f.confiance+'%';bar.append(i);c.append(bar,E('span','st',' '+f.confiance+' % de champs clés trouvés'));g.append(E('b','','Complétude'),c);
  s.append(g);
  if(f.manquants&&f.manquants.length){const m=E('div','manque');m.append(E('b','','À demander au client'));const ul=E('ul');ul.style.margin='4px 0 0';f.manquants.forEach(x=>ul.append(E('li','',x.question)));m.append(ul);s.append(m)}
+ if(f.client){const h=E('div','manque');h.style.background='#eef4ee';h.style.borderColor='#c9dcc9';h.append(E('b','','Mémoire client : '+f.client.client));const ul=E('ul');ul.style.margin='4px 0 0';f.client.aimes.forEach(a=>ul.append(E('li','','a aimé '+a.nom+' ('+a.annee+', '+a.note+'/5) – '+a.notes)));f.client.evites.forEach(a=>ul.append(E('li','warn','à éviter : '+a.nom+' ('+a.note+'/5) – '+a.notes)));h.append(ul);s.append(h)}
  s.append(E('h3','','Options proposées (catalogue fictif)'));
  if(!d.options.length)s.append(E('p','warn','Aucun bien ne convient : capacité insuffisante ou informations manquantes.'));
  d.options.forEach(o=>{const b=E('div','opt');b.append(E('b','',o.nom),E('small','',o.zone+' · '+euro(o.prix_nuit)+' / nuit'+(o.total_estime?' · env. '+euro(o.total_estime)+' le séjour':'')),E('small','','✓ '+(o.raisons.join(' · ')||'—')));
@@ -94,6 +97,6 @@ function afficher(d){
 async function charger(){const l=await API.liste();const q=$('#file');q.replaceChildren();if(!l.length){q.append(E('div','empty','Aucune demande'));return}
  l.forEach(d=>{const r=E('div','q');r.append(E('span','',(d.texte.slice(0,46)+'…')),E('span','st'+(d.statut==='à valider'?'':' ok'),d.statut.startsWith('validée')?'validée':'à valider'));r.onclick=()=>afficher(d);q.append(r)})}
 $('#go').onclick=async()=>{const t=$('#texte').value.trim();if(t.length<10){alert('Message trop court');return}
- $('#go').disabled=true;try{const d=await API.creer(t);afficher(d);charger()}catch(e){alert('Erreur : '+e.message)}$('#go').disabled=false};
+ $('#go').disabled=true;try{const d=await API.creer(t,sel.value);afficher(d);charger()}catch(e){alert('Erreur : '+e.message)}$('#go').disabled=false};
 (async()=>{try{const r=await fetch('api/health',{cache:'no-store'});if(!r.ok)throw 0;await r.json();API=Srv;$('#mode').textContent='serveur + base SQLite'}catch{API=Local;$('#mode').textContent='démo navigateur'}charger()})();
 </script></body></html>
