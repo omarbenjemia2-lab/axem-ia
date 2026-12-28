@@ -211,6 +211,8 @@ footer b{color:var(--encre)}
     $("op").textContent=euros>b?"remboursé en "+(mois<1?"moins d'1 mois":mois.toFixed(1).replace(".",",")+" mois"):"à revoir";
     $("ow").textContent=(h*g).toFixed(1).replace(".",",")+" h gagnées";
   }
+  try{var q=new URLSearchParams(location.search);["p","h","c","g","b"].forEach(function(i){var v=+q.get(i);if(v>0){var el=$(i);if(v>+el.max)el.max=v;if(v<+el.min)el.min=v;el.value=v}});
+    if(q.get("ent")){var bn=document.createElement("div");bn.style.cssText="background:#0B0D12;color:#FAF6EA;padding:10px 16px;font-size:14px;text-align:center";bn.textContent="Cas de démonstration : "+q.get("ent")+" (entreprise fictive). Modifie les curseurs pour voir ton propre chiffre.";document.body.insertBefore(bn,document.body.firstChild)}}catch(e){}
   ["p","h","c","g","b"].forEach(function(i){$(i).addEventListener("input",calc)});
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"),function(b){b.addEventListener("click",function(){$("g").value=b.getAttribute("data-g");calc()})});
   calc();
