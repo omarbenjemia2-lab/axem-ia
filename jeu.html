@@ -25,11 +25,15 @@ h1,h2,.s{font-family:Fraunces,Georgia,serif;font-weight:900}
 .btn.d{background:var(--e);color:var(--c)}
 .row{display:flex;gap:12px;flex-wrap:wrap}
 #fin{display:none}
+#goal{position:absolute;left:0;right:0;top:56px;padding:6px 16px;font-size:13px;font-weight:700;z-index:3}
+#goal .tr{height:10px;border-radius:6px;background:rgba(0,0,0,.18);overflow:hidden;margin-top:4px}
+#goal .tr i{display:block;height:100%;width:0;background:var(--e,#FAF6EA);transition:width .25s}
 .big{font-family:Fraunces,serif;font-weight:900;font-size:clamp(64px,20vw,120px);line-height:1}
 small{opacity:.8;font-size:13px}
 </style></head><body>
 <div id="app">
  <div class="bar"><span class="logo">axem<sup>IA</sup></span><span id="hud"><span>⏱ <b id="tm">30</b> s</span> <span><b id="sc">0</b> h gagnées</span></span></div>
+ <div id="goal"><span id="gt">Objectif : 30 h</span><div class="tr"><i id="gb"></i></div></div>
  <div id="field"></div>
 
  <div class="screen" id="deb">
@@ -44,6 +48,7 @@ small{opacity:.8;font-size:13px}
   <div class="big"><span id="res">0</span> h</div>
   <p id="msg"></p>
   <p>Et dans <b>ton</b> entreprise ? Le calculateur te donne le chiffre en 20 secondes.</p>
+  <small>Dans les études publiées, l'IA fait gagner de 14 à 40 % de temps selon les tâches (Brynjolfsson 2025, Dell'Acqua 2023, Noy &amp; Zhang 2023). Les heures du jeu, elles, sont fictives.</small>
   <div class="row">
    <a class="btn d" href="index.html">Calculer mon gain</a>
    <a class="btn" id="mailto" href="#">Contacter AXEM IA</a>
@@ -57,6 +62,7 @@ small{opacity:.8;font-size:13px}
 var $=function(i){return document.getElementById(i)},F=$("field");
 var TASKS=[["Devis",2],["Relance client",1],["Compte rendu",3],["Mail du lundi",1],["Planning",2],["Facture",1],["Saisie",2],["Mémoire technique",4]];
 var SENS=["Contrat","Offre de prix","Mail au client"];
+var GOAL=30;function goal(){var p=Math.min(100,score/GOAL*100);$("gb").style.width=p+"%";$("gt").textContent=score>=GOAL?"Objectif atteint !":(score>=GOAL*.7?"Plus que "+(GOAL-score)+" h !":"Objectif : "+GOAL+" h")}
 var score,left,run=false,iv,sp,tick,items=[],reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 $("mailto").href="mailto:contact@axem-ia.fr?subject="+encodeURIComponent("Premier échange IA")+"&body="+encodeURIComponent("Bonjour, j'ai joué à la Chasse aux heures et je voudrais en savoir plus sur un premier pilote.");
 function spawn(){
@@ -70,7 +76,7 @@ function spawn(){
 function hit(it){
   if(!run||it.dead)return;
   if(it.v&&it.st===0){it.st=1;it.el.classList.add("ok");it.el.textContent="✓ Valider";return}
-  it.dead=true;score+=it.h;$("sc").textContent=score;it.el.textContent="+"+it.h+" h";it.el.classList.add("pop");
+  it.dead=true;score+=it.h;$("sc").textContent=score;goal();it.el.textContent="+"+it.h+" h";it.el.classList.add("pop");
   setTimeout(function(){it.el.remove()},260);
 }
 function frame(t){
@@ -81,7 +87,7 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 function start(){
-  F.innerHTML="";items=[];score=0;left=30;run=true;$("sc").textContent=0;$("tm").textContent=30;
+  F.innerHTML="";items=[];score=0;left=30;run=true;$("sc").textContent=0;goal();$("tm").textContent=30;
   $("deb").style.display="none";$("fin").style.display="none";$("hud").style.display="flex";
   tick=performance.now();requestAnimationFrame(frame);spawn();
   sp=setInterval(spawn,reduce?900:650);

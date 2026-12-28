@@ -96,7 +96,7 @@ footer b{color:var(--encre)}
         <div class="field">
           <label for="h">Heures par semaine et par personne sur des tâches répétitives <output id="hO"></output></label>
           <input type="range" id="h" min="1" max="20" value="6">
-          <small>Comptes rendus, mails, recherche d'informations, devis, saisies.</small>
+          <small>Comptes rendus, mails, recherche d'informations, devis, saisies. Repère : 6 h, c'est environ 15 % d'une semaine de 40 h ; une étude McKinsey de 2012 mesurait 28 % du temps en e-mails et 19 % à chercher de l'information chez les employés de bureau.</small>
         </div>
         <div class="field">
           <label for="c">Coût d'une heure, charges comprises <output id="cO"></output></label>
@@ -104,8 +104,13 @@ footer b{color:var(--encre)}
         </div>
         <div class="field">
           <label for="g">Part du temps que l'IA peut récupérer <output id="gO"></output></label>
-          <input type="range" id="g" min="10" max="60" step="5" value="30">
-          <small>Prudent par défaut : 30 %. À confirmer sur un pilote, jamais promis d'avance.</small>
+          <input type="range" id="g" min="5" max="60" step="1" value="25">
+          <div class="presets" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px">
+            <button type="button" data-g="14" style="font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1.5px solid #2349FF;background:#fff;color:#2349FF;cursor:pointer">Prudent 14 %</button>
+            <button type="button" data-g="25" style="font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1.5px solid #2349FF;background:#fff;color:#2349FF;cursor:pointer">Repère 25 %</button>
+            <button type="button" data-g="40" style="font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1.5px solid #2349FF;background:#fff;color:#2349FF;cursor:pointer">Haut 40 %</button>
+          </div>
+          <small>Départ à 25 % : le repère central d'études publiées (voir les sources en bas de page). Le vrai chiffre dépend des tâches : à confirmer sur un pilote, jamais promis d'avance.</small>
         </div>
         <div class="field">
           <label for="b">Budget du premier projet (formation + mise en place) <output id="bO"></output></label>
@@ -155,11 +160,23 @@ footer b{color:var(--encre)}
       <a class="btn" href="mailto:contact@axem-ia.fr?subject=Premier%20pilote%20IA&body=Bonjour%2C%0A%0AJe%20souhaite%20en%20savoir%20plus%20sur%20un%20premier%20pilote.%0A%0AEntreprise%20%3A%0ATaille%20de%20l%27%C3%A9quipe%20%3A%0AT%C3%A2che%20qui%20p%C3%A8se%20le%20plus%20%3A">Écrire à AXEM IA</a>
     </div>
   </section>
+
+  <section id="sources">
+    <h2>D'où viennent <em>les chiffres.</em></h2>
+    <p class="lead">Rien n'est inventé : les curseurs de départ s'appuient sur des études publiées. Elles ne disent pas la même chose selon les tâches, d'où une fourchette.</p>
+    <ul class="src" style="line-height:1.55;padding-left:18px;max-width:880px">
+      <li><b>14 %</b> : Brynjolfsson, Li &amp; Raymond, « Generative AI at Work », <i>Quarterly Journal of Economics</i>, 2025. 5 179 agents de support client : +14 % de demandes résolues par heure en moyenne, +34 % pour les débutants, peu d'effet pour les plus expérimentés.</li>
+      <li><b>25 %</b> : Dell'Acqua et al., « Navigating the Jagged Technological Frontier », Harvard / BCG, 2023 (<i>Organization Science</i>). 758 consultants : sur des tâches adaptées à l'IA, 25,1 % plus rapides et 12,2 % de tâches en plus, avec une meilleure qualité. Hors de ce périmètre, les résultats étaient moins justes.</li>
+      <li><b>40 %</b> : Noy &amp; Zhang, <i>Science</i>, 2023. 453 professionnels sur des tâches d'écriture de 20 à 30 minutes : −40 % de temps, +18 % de qualité. Tâches simulées : le gain réel est plus faible, car il faut relire et vérifier.</li>
+      <li><b>Temps passé sur les mails et la recherche d'information</b> : McKinsey Global Institute, « The social economy », 2012 (28 % et 19 % de la semaine). Estimation ancienne, donnée à titre de repère.</li>
+    </ul>
+    <p class="note">Conclusion honnête : l'IA fait gagner du temps sur beaucoup de tâches de bureau, mais pas partout ni toujours. C'est pour cela qu'on commence par un pilote qui mesure.</p>
+  </section>
 </div>
 </main>
 
 <footer>
-  <p><b>Création réalisée par Omar BEN JEMIA</b> dans le cadre de l'épreuve « Carte blanche » pour le poste de Chef de projet IA en alternance. Page de démonstration : ce n'est pas un site officiel d'AXEM IA, et les chiffres du calculateur sont des estimations modifiables.</p>
+  <p><b>Création réalisée par Omar BEN JEMIA</b> dans le cadre de l'épreuve « Carte blanche » pour le poste de Chef de projet IA en alternance. Page de démonstration : ce n'est pas un site officiel d'AXEM IA, et les chiffres du calculateur sont des estimations modifiables, appuyées sur des études publiées (sources en bas de page).</p>
 </footer>
 
 <script>
@@ -195,6 +212,7 @@ footer b{color:var(--encre)}
     $("ow").textContent=(h*g).toFixed(1).replace(".",",")+" h gagnées";
   }
   ["p","h","c","g","b"].forEach(function(i){$(i).addEventListener("input",calc)});
+  Array.prototype.forEach.call(document.querySelectorAll(".presets button"),function(b){b.addEventListener("click",function(){$("g").value=b.getAttribute("data-g");calc()})});
   calc();
 })();
 </script>
