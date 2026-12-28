@@ -73,9 +73,10 @@ def gagnant_gagnant(msg, cas):
     n,geste,_,_,preuves=cas
     return bool(preuves) and GAIN_CLIENT[geste] in msg and "gratuit" in msg and "accord" in msg and CONTACT in msg and LIEN in msg
 
-def rediger(nom, cas):
+def rediger(nom, cas, source="site"):
     n,geste,tache,gain,preuves=cas
-    msg=(f"Bonjour,\n\nJ'ai lu votre site : vous parlez de {', '.join(preuves[:2])}. "
+    lu="J'ai lu votre site" if source=="site" else "J'ai lu un document public de votre entreprise"
+    msg=(f"Bonjour,\n\n{lu} : vous parlez de {', '.join(preuves[:2])}. "
          f"Ce que vous pourriez y gagner : {GAIN_CLIENT[geste]}.\n"
          f"Ce qu'on vous offre d'abord : {GESTE_OFFERT}.\n"
          f"{CE_QUON_GAGNE}\n\n"
@@ -94,21 +95,21 @@ def affiner_llm(brouillon, extrait):
     try: return json.load(urllib.request.urlopen(req,timeout=30))["content"][0]["text"]
     except Exception as e: return brouillon+f"\n\n[LLM indisponible : {e}]"
 
-def traiter(nom, html):
+def traiter(nom, html, source="site"):
     titre,texte=lire_html(html)
     nom=nom or titre or "Entreprise"
     cas=analyser(texte)
     if not cas: return f"## {nom}\nStatut : IGNORÉ — aucun cas d'usage clair repéré. Rien n'est écrit.\n"
-    msg=rediger(nom,cas)
+    msg=rediger(nom,cas,source)
     if not gagnant_gagnant(msg,cas): return f"## {nom}\nStatut : IGNORÉ — le message n'est pas gagnant-gagnant, rien n'est écrit.\n"
     msg=affiner_llm(msg,texte)
     return (f"## {nom}\nStatut : **À VALIDER** (rien n'a été envoyé)\n"
-            f"Geste proposé : {cas[1]} — indices lus sur le site : {', '.join(cas[4])}\n\n```\n{msg}\n```\n")
+            f"Geste proposé : {cas[1]} — indices lus sur {'le site' if source=='site' else 'un document public'} : {', '.join(cas[4])}\n\n```\n{msg}\n```\n")
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("urls",nargs="*"); ap.add_argument("--fichier"); ap.add_argument("--nom")
     a=ap.parse_args(); sortie=[f"# Brouillons de prospection — {datetime.date.today()}\n"]
-    if a.fichier: sortie.append(traiter(a.nom,open(a.fichier,encoding="utf-8").read()))
+    if a.fichier: sortie.append(traiter(a.nom,open(a.fichier,encoding="utf-8").read(),"document"))
     for u in a.urls:
         try: sortie.append(traiter(a.nom or urllib.parse.urlparse(u).netloc, telecharger(u)))
         except Exception as e: sortie.append(f"## {u}\nStatut : IGNORÉ — {e}\n")
