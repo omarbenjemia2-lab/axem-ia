@@ -73,17 +73,30 @@ def gagnant_gagnant(msg, cas):
     n,geste,_,_,preuves=cas
     return bool(preuves) and GAIN_CLIENT[geste] in msg and "gratuit" in msg and "accord" in msg and CONTACT in msg and LIEN in msg
 
+# Étude citée selon le geste (chiffres publiés, avec leurs limites ; jamais une promesse)
+ETUDE = {
+ "Automatiser": "Dans une étude Harvard/BCG (2023, 758 consultants), les tâches adaptées à l'IA ont été faites environ 25 % plus vite",
+ "Former": "Dans une étude sur 5 179 agents (Brynjolfsson et al., 2025), les débutants ont gagné 34 % de productivité, les plus expérimentés peu : la formation compte",
+ "Accompagner": "Dans une étude sur 5 179 agents (Brynjolfsson et al., 2025), la productivité a augmenté de 14 % en moyenne",
+}
+LIMITE_ETUDE = "Ce sont des repères d'autres métiers, pas une promesse pour vous : on le vérifie ensemble sur un petit pilote."
+
 def rediger(nom, cas, source="site"):
+    """Message construit sur des principes étudiés : curiosité (Loewenstein), perte (Kahneman & Tversky),
+    réciprocité (Regan), chiffre sourcé et limité. Rien d'inventé sur l'entreprise."""
     n,geste,tache,gain,preuves=cas
     lu="J'ai lu votre site" if source=="site" else "J'ai lu un document public de votre entreprise"
-    msg=(f"Bonjour,\n\n{lu} : vous parlez de {', '.join(preuves[:2])}. "
-         f"Ce que vous pourriez y gagner : {GAIN_CLIENT[geste]}.\n"
+    sujets=" et ".join(preuves[:2])
+    msg=(f"Bonjour,\n\n"
+         f"{lu} : vous parlez de {sujets}. Question simple : combien d'heures par semaine vos équipes y passent-elles ? "
+         f"Ce sont probablement des heures que vous perdez déjà.\n\n"
+         f"{ETUDE[geste]}. {LIMITE_ETUDE}\n"
+         f"Ce que vous pourriez y gagner : {GAIN_CLIENT[geste]}.\n\n"
          f"Ce qu'on vous offre d'abord : {GESTE_OFFERT}.\n"
          f"{CE_QUON_GAGNE}\n\n"
-         f"Estimez votre gain en 20 secondes : {LIEN}\n"
+         f"Voyez votre chiffre en 20 secondes : {LIEN}\n"
          f"Puis écrivez-nous : {CONTACT}\n\nCordialement")
     return msg
-
 def affiner_llm(brouillon, extrait):
     """Optionnel, NON TESTÉ ici (pas d'accès réseau dans mon environnement)."""
     cle=os.environ.get("ANTHROPIC_API_KEY")
